@@ -44,7 +44,7 @@ sealed class MacInput {
             }
             state.Caps=down[57]!=0 && !state.P.Privacy;
             Array.Copy(down,before,128);keysInit=true;
-        } else keysInit=false;
+        } else {keysInit=false;state.Caps=false;}
         if(!state.P.Mouse){mouseInit=false;return;}
         int next=Mac.PawMouse(out double nx,out double ny,out uint nscroll);
         if(mouseInit) {

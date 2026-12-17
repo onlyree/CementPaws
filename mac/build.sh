@@ -27,6 +27,9 @@ for lib in "$bin"/*.dylib; do codesign --force --sign - "$lib"; done
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 "$bin/CementPaws" --self-test
-if [[ "${CI:-}" == true ]]; then "$bin/CementPaws" --launch-check; fi
+if [[ "${CI:-}" == true ]]; then
+  "$bin/CementPaws" --launch-check
+  echo "App, taskbar modes and preferences window opened and closed"
+fi
 ditto -c -k --keepParent "$app" "dist/CementPaws-macOS-$label.zip"
 shasum -a 256 "dist/CementPaws-macOS-$label.zip"

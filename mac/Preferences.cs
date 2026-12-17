@@ -58,8 +58,8 @@ sealed class Preferences:Window {
             }
         }));
         Hint(setup,"要跟随其他应用里的打字，请在 macOS「隐私与安全性 → 输入监控」中允许水泥猫，按系统提示重新打开。只使用按键位置，关闭键盘同步即可停用。");
-        List(setup,"毛色",Prefs.Coats,p.Coat,s.ChangeCoat);
         var name=new TextBox{Text=p.Names[p.Coat],MaxLength=12,Width=205};
+        List(setup,"毛色",Prefs.Coats,p.Coat,i=>{s.ChangeCoat(i);name.Text=p.Names[i];});
         name.TextChanged+=(_,_)=>{if(!string.IsNullOrWhiteSpace(name.Text)){p.Names[p.Coat]=name.Text;pet.SaveSoon();}};
         Row(setup,"名字",name);
         Slide(setup,"猫咪大小",40,180,p.Size,v=>{p.Size=v;pet.Resize();});

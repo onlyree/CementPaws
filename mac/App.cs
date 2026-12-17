@@ -85,6 +85,7 @@ sealed class Pet:Window {
         Background=Brushes.Transparent;Topmost=P.AlwaysTop;
         scene.State=S;Content=scene;SetSize();
         S.SaveSchedule=SaveSoon;
+        P.Names=P.Names.Select((name,i)=>string.IsNullOrWhiteSpace(name)?Prefs.Coats[i]:name).ToArray();
         S.Sound=_=>{if(mac)Mac.PawClick(P.Tone,P.Volume);};
         var menu=new ContextMenu();
         menu.Opening+=(_,_)=>{menuOpen=true;menu.ItemsSource=Items();};

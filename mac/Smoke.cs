@@ -40,6 +40,7 @@ static class Smoke {
         foreach(var f in Pantry.Choices){
             w.Feed(f,DateTime.Now);w.Step(w.Time+1.4,0,0);Draw("food"+f);
         }
+        // The macOS menu must be usable without granting input or audio permission.
         var pet=new Pet(null);
         var options=new Preferences(pet);
         _=pet.Tray();
