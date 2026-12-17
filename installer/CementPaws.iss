@@ -30,7 +30,11 @@ UsePreviousTasks=yes
 UninstallDisplayIcon={app}\{#Pet}.exe
 SetupIconFile=..\src\cat.ico
 WizardStyle=modern
+#ifdef Lite
+OutputBaseFilename=CementPaws-Windows-x64-Lite
+#else
 OutputBaseFilename=CementPaws-Windows-x64-Setup
+#endif
 Compression=lzma2
 SolidCompression=no
 CloseApplications=yes
@@ -49,7 +53,7 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"
 Name: "startup"; Description: "登录 Windows 后自动启动"; Flags: unchecked
 
 [Files]
-#ifndef CheckRuntime
+#if !defined(CheckRuntime) && !defined(Lite)
 Source: "{#Cache}\{#Runtime}"; Flags: dontcopy nocompression
 #endif
 Source: "{#Payload}\{#Pet}.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -106,6 +110,49 @@ begin
   end;
 end;
 
+#ifdef Lite
+var
+  RuntimePage: TDownloadWizardPage;
+
+procedure InitializeWizard;
+begin
+  RuntimePage := CreateDownloadPage('正在下载微软 .NET Framework 4.8',
+    '约 116 MB。下载完成并通过校验后，系统会请求管理员授权。', nil);
+  RuntimePage.ShowBaseNameInsteadOfUrl := True;
+end;
+
+function DownloadRuntime: String;
+begin
+  Result := '';
+  RuntimePage.Clear;
+  RuntimePage.Add('{#RuntimeURL}', '{#Runtime}', '{#RuntimeHash}');
+  RuntimePage.Show;
+  try
+    try
+      RuntimePage.Download;
+    except
+      if RuntimePage.AbortedByUser then
+        Result := '已取消下载，未安装水泥猫。可重新尝试或改用离线安装包。'
+      else
+        Result := '微软运行库下载或校验失败。请检查网络后重试，也可在 GitHub 发布页下载离线版 CementPaws-Windows-x64-Setup.exe。';
+    end;
+  finally
+    RuntimePage.Hide;
+  end;
+end;
+#endif
+
+#ifdef CheckDownload
+// A separate test executable downloads and verifies the real file. It never runs it.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := DownloadRuntime;
+  if Result = '' then begin
+    SaveStringToFile(ExpandConstant('{src}\download.ok'), 'OK', False);
+    Result := 'Download verified. Stopping before installation.';
+  end;
+end;
+#else
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   FileName: String;
@@ -121,7 +168,11 @@ begin
   end;
   if FrameworkReady then exit;
   if not WizardSilent then
+#ifdef Lite
+    if MsgBox('这台电脑缺少 .NET Framework 4.8。是否从微软下载约 116 MB 的运行库并请求管理员授权安装？',
+#else
     if MsgBox('需要先安装微软 .NET Framework 4.8，系统将请求管理员授权。继续吗？',
+#endif
               mbConfirmation, MB_YESNO) <> IDYES then begin
       Result := '水泥猫需要 .NET Framework 4.8。可请管理员先安装该运行环境，再重试。';
       exit;
@@ -131,7 +182,12 @@ begin
     exit;
   end;
   try
+#ifdef Lite
+    Result := DownloadRuntime;
+    if Result <> '' then exit;
+#else
     ExtractTemporaryFile('{#Runtime}');
+#endif
     FileName := ExpandConstant('{tmp}\{#Runtime}');
     if CompareText(GetSHA256OfFile(FileName), '{#RuntimeHash}') <> 0 then begin
       Result := '微软运行环境校验失败，已停止安装。请重新获取完整的安装包。';
@@ -146,6 +202,8 @@ begin
     Result := '无法解压或启动微软运行环境。请检查临时目录权限和剩余空间，或重新下载安装包。';
   end;
 end;
+
+#endif
 
 #ifdef CheckRuntime
 // Compiled only into the isolated test runner. Never install or modify .NET here.

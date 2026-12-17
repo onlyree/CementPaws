@@ -18,9 +18,9 @@ jobs:
       - name: Build net48 x64, test application and verify installation
         shell: pwsh
         run: |
-          ./installer/build-release.ps1 -OutputRoot dist -TestInstall
+          ./installer/build-release.ps1 -OutputRoot dist -TestInstall -TestDownload
           New-Item -ItemType Directory -Path upload | Out-Null
-          Copy-Item -Path dist/v*/CementPaws-Windows-x64.zip,dist/v*/CementPaws-Windows-x64-Setup.exe -Destination upload
+          Copy-Item -Path dist/v*/CementPaws-Windows-x64.zip,dist/v*/CementPaws-Windows-x64-Setup.exe,dist/v*/CementPaws-Windows-x64-Lite.exe -Destination upload
           exit 0
       - uses: actions/upload-artifact@v4
         with:
@@ -28,5 +28,6 @@ jobs:
           path: |
             upload/CementPaws-Windows-x64.zip
             upload/CementPaws-Windows-x64-Setup.exe
+            upload/CementPaws-Windows-x64-Lite.exe
           compression-level: 0
           if-no-files-found: error

@@ -34,8 +34,10 @@ jobs:
             unzip -tq "CementPaws-$arch.zip"
           done
           setup=CementPaws-Windows-x64-Setup.exe
+          lite=CementPaws-Windows-x64-Lite.exe
           test -s "$setup"
-          sha256sum *.zip "$setup" > SHA256SUMS.txt
+          test -s "$lite"
+          sha256sum *.zip "$setup" "$lite" > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
             --title "水泥猫打字 $GITHUB_REF_NAME · Windows 与 macOS" \
-            --notes-file ../mac/release.md *.zip "$setup" SHA256SUMS.txt
+            --notes-file ../mac/release.md *.zip "$setup" "$lite" SHA256SUMS.txt

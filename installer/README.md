@@ -16,16 +16,20 @@
 | --- | --- |
 | 发布包/v1.1.0/portable/ | 可直接启动的 EXE 和使用说明 |
 | CementPaws-Windows-x64.zip | 免安装包，仅包含上述两项。需要已有 .NET Framework 4.8 或更高版本 |
+| CementPaws-Windows-x64-Lite.exe | 推荐的轻量安装包，缺少运行库时才从微软下载，超过 3 MiB 时构建失败 |
 | CementPaws-Windows-x64-Setup.exe | 自带微软官方 .NET Framework 4.8 离线运行库的 Inno Setup 安装器 |
 | SHA256SUMS.txt | 当前构建的文件校验值。GitHub 发布页还包含两个 Mac 文件的校验值 |
 
-GitHub Actions 在推送版本标签时重新构建三种架构。编译和打包时间会影响散列值，核验下载时请使用**同一次发布**的清单。Windows 应用和安装器目前未签名，SmartScreen、企业白名单或本地策略可能阻止运行。内嵌微软运行库的签名不涵盖桌宠和安装器。
+v1.1.0 轻量版是后续补充的安装器，沿用该版 ZIP 中的 EXE，校验值见发布说明。后续版本的构建清单自动包含两个安装器。GitHub Actions 在推送版本标签时重新构建三种架构。编译和打包时间会影响散列值，核验下载时请使用**同一次发布**的清单。Windows 应用和安装器目前未签名，SmartScreen、企业白名单或本地策略可能阻止运行。内嵌微软运行库的签名不涵盖桌宠和安装器。
 
 在**没有同名快捷方式和已有安装的测试账户**下，可运行完整安装回归。此测试会真实创建、验证并卸载临时安装和当前用户的三个快捷方式。测试需要预装 4.8 或更高版本，详细安装日志位于临时目录 CementPaws-Check-* 中。
 
 ~~~powershell
 ./installer/build-release.ps1 -TestInstall
+# 可选的下载测试从微软获取约 116 MB 的运行库并验证 SHA-256，在执行运行库前停止。
+./installer/build-release.ps1 -TestDownload
 # 也可以只验证已经生成的目录。可选 -PreviousExe 指向旧版免安装 EXE 的副本。
+./installer/test-install.ps1 -ReleaseDir ./发布包/v1.1.0 -Lite
 ./installer/test-install.ps1 -ReleaseDir ./发布包/v1.1.0
 ~~~
 
@@ -40,7 +44,7 @@ GitHub Actions 在推送版本标签时重新构建三种架构。编译和打�
 
 ## 安装判断
 
-遵循[微软版本检测规则](https://learn.microsoft.com/dotnet/framework/install/how-to-determine-which-versions-are-installed)，检查 HKLM 两个注册表视图中的 v4\Full\Release 是否至少为 528040。已有 4.8 或更高版本时跳过运行库，普通安装不请求管理员权限。否则从包中提取[微软 4.8 离线运行库](https://dotnet.microsoft.com/download/dotnet-framework/net48)，再次核对哈希，仅对运行库请求管理员权限。非管理员静默部署缺少运行库时停止，避免无人值守时等待 UAC。
+遵循[微软版本检测规则](https://learn.microsoft.com/dotnet/framework/install/how-to-determine-which-versions-are-installed)，检查 HKLM 两个注册表视图中的 v4\Full\Release 是否至少为 528040。已有 4.8 或更高版本时跳过运行库，普通安装不请求管理员权限。轻量版仅在缺失且用户同意时通过 HTTPS 从微软下载（管理员静默部署除外），使用 [Inno Setup 下载页](https://jrsoftware.org/ishelp/topic_isxfunc_createdownloadpage.htm)显示进度并验证构建时固定的 SHA-256。取消或下载、校验失败时停止，可改用离线版。离线版缺失运行库时从包中提取[微软 4.8 离线运行库](https://dotnet.microsoft.com/download/dotnet-framework/net48)，两种安装器在执行前都再次核对哈希，仅对运行库请求管理员权限。非管理员静默部署缺少运行库时停止，避免无人值守时等待 UAC。
 
 按照[微软部署返回码](https://learn.microsoft.com/dotnet/framework/deployment/deployment-guide-for-developers)处理取消、失败、安装冲突和重启。返回 0 后再次检查注册表。3010 或 1641 会阻止继续复制应用并标记需要重启，请保存工作，重启后重新运行安装包。不强制重启，不自动提权运行桌宠。系统最低版本参见[微软系统要求](https://learn.microsoft.com/dotnet/framework/get-started/system-requirements)。
 

@@ -2,11 +2,14 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ReleaseDir,
-    [string]$PreviousExe
+    [string]$PreviousExe,
+    [switch]$Lite
 )
 $ErrorActionPreference = 'Stop'
 $release = (Resolve-Path -LiteralPath $ReleaseDir).Path
-$setup = Join-Path $release 'CementPaws-Windows-x64-Setup.exe'
+$variant = if ($Lite) { 'Lite' } else { 'Setup' }
+$setup = Join-Path $release "CementPaws-Windows-x64-$variant.exe"
+Write-Host "Testing $variant installer"
 $exe = '水泥猫打字.exe'
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CementPaws.Desktop_is1'
 $links = @('Programs','DesktopDirectory','Startup') | ForEach-Object {
@@ -42,6 +45,9 @@ function Get-LongFileName([string]$Path) {
 function Invoke-Package([string]$File,[string]$ArgLine,[string]$Step) {
     $log = Join-Path $work "$Step.log"
     $proc = Start-Process -FilePath $File -ArgumentList "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=""$log"" $ArgLine" -WindowStyle Hidden -PassThru -Wait
+    if ($Lite -and (Select-String -LiteralPath $log -Pattern 'NDP48-x86-x64-AllOS-ENU.exe|download.microsoft.com|Framework installer result' -Quiet)) {
+        throw 'Unexpected runtime access on a computer with .NET Framework already installed'
+    }
     if ($proc.ExitCode -ne 0) {
         Get-Content -LiteralPath $log -Tail 12 -ErrorAction SilentlyContinue
         throw "$Step failed, exit $($proc.ExitCode)"

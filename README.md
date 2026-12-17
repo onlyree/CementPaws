@@ -10,10 +10,13 @@
 
 | 电脑 | 下载 | 打开方式 |
 | --- | --- | --- |
-| Windows 10 1607 起 / 11 x64 | [离线安装包](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-Windows-x64-Setup.exe) | 双击安装。可选桌面图标和登录自启，缺少 .NET Framework 4.8 时需要管理员授权 |
+| Windows 10 1607 起 / 11 x64 | [轻量安装包（推荐，约 2 MB）](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-Windows-x64-Lite.exe) | 已有 .NET Framework 4.8 或更高版本时可离线安装。缺少时会询问是否从微软下载运行库 |
+| 缺少运行库且无法联网 | [离线安装包](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-Windows-x64-Setup.exe) | 内含微软官方运行库，约 118 MB |
 | 同平台免安装版 | [Windows ZIP](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-Windows-x64.zip) | 解压后双击“水泥猫打字.exe”，需要 .NET Framework 4.8 或更高版本 |
 | macOS 13 及以上，M 系列 | [Apple 芯片 ZIP](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-macOS-Apple-Silicon.zip) | 解压后把 CementPaws.app 拖入“应用程序”并打开 |
 | macOS 13 及以上，Intel | [Intel ZIP](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-macOS-Intel.zip) | 同上 |
+
+两种安装包安装同一个桌宠，均可选桌面图标和登录自启。仅补装运行库时需要管理员授权。
 
 Windows 面向 Intel / AMD x64，暂不提供 x86 和 Windows ARM64 安装包。Windows 程序与安装器未做发布者签名，下载后请核对校验值。升级前请从托盘退出旧版。详见[安装测试记录与兼容性清单](installer/README.md)。
 
