@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationIcon>../src/cat.ico</ApplicationIcon>
+    <PublishTrimmed>false</PublishTrimmed>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <AvaloniaVersion>11.3.12</AvaloniaVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <Compile Include="../src/World.cs;../src/TypingEffects.cs;../src/Gestures.cs;../src/Snacks.cs" />
+    <Compile Include="../src/*Art.cs;../src/Limbs.cs;../src/Pastimes.cs" />
+    <EmbeddedResource Include="../src/cat.ico" LogicalName="CementPaws.ico" />
+  </ItemGroup>
+</Project>

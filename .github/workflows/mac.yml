@@ -1,0 +1,28 @@
+name: macOS
+on:
+  push:
+    paths: ['src/**', 'mac/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Package, verify signature, render scenes and launch
+        run: bash mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CementPaws-${{ matrix.runner }}
+          path: mac/dist/*.zip
+          compression-level: 0
+          if-no-files-found: error
