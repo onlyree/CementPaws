@@ -23,7 +23,22 @@ $target = Join-Path $work '中文 路径'
 $installed = Join-Path $target $exe
 $uninstall = Join-Path $target 'unins000.exe'
 $expected = (Get-FileHash -LiteralPath (Join-Path $release "portable\$exe")).Hash
-$wsh = New-Object -ComObject WScript.Shell
+$shell = New-Object -ComObject Shell.Application
+# NTFS may expand RUNNER~1 in a shortcut. Compare the Unicode, long names
+# of the actual existing targets instead of the spelling of the TEMP variable.
+if (!('CementPaws.Tests.Paths' -as [type])) {
+    Add-Type -Namespace CementPaws.Tests -Name Paths -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+public static extern uint GetLongPathName(string path, System.Text.StringBuilder output, uint capacity);
+'@
+}
+function Get-LongFileName([string]$Path) {
+    if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Missing shortcut target: $Path" }
+    $buffer = [Text.StringBuilder]::new(32768)
+    $n = [CementPaws.Tests.Paths]::GetLongPathName($Path,$buffer,$buffer.Capacity)
+    if (!$n -or $n -ge $buffer.Capacity) { throw "Cannot resolve shortcut target: $Path" }
+    return $buffer.ToString()
+}
 function Invoke-Package([string]$File,[string]$ArgLine,[string]$Step) {
     $log = Join-Path $work "$Step.log"
     $proc = Start-Process -FilePath $File -ArgumentList "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=""$log"" $ArgLine" -WindowStyle Hidden -PassThru -Wait
@@ -39,7 +54,14 @@ function Confirm-Install([bool]$Desktop,[bool]$Startup) {
     $wanted = @($true,$Desktop,$Startup)
     for ($i=0; $i -lt 3; $i++) {
         if ((Test-Path -LiteralPath $links[$i]) -ne $wanted[$i]) { throw "Wrong shortcut state: $i" }
-        if ($wanted[$i] -and $wsh.CreateShortcut($links[$i]).TargetPath -ne $installed) { throw 'Wrong shortcut target' }
+        if ($wanted[$i]) {
+            $folder = $shell.NameSpace([IO.Path]::GetDirectoryName($links[$i]))
+            $item = $folder.ParseName([IO.Path]::GetFileName($links[$i]))
+            $actual = $item.GetLink.Path
+            if ((Get-LongFileName $actual) -ne (Get-LongFileName $installed)) {
+                throw "Wrong shortcut $i target [$actual], expected [$installed]"
+            }
+        }
     }
 }
 try {
