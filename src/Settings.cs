@@ -45,7 +45,8 @@ class Settings {
         pet=window;p=pet.P;s=pet.S;
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Settings.xaml"))
             Window=(Window)XamlReader.Load(stream);
-        Window.Height=Math.Min(Window.Height,SystemParameters.WorkArea.Height-12);
+        Window.Height=Math.Min(Window.Height,Math.Max(1,SystemParameters.WorkArea.Height-12));
+        Window.Width=Math.Min(Window.Width,Math.Max(1,SystemParameters.WorkArea.Width-12));
         icon=new Scene{World=new World(p),Portrait=true};
         Get<Border>("Avatar").Child=icon;
         for(int i=0;i<5;i++) {

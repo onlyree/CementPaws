@@ -1,7 +1,8 @@
 name: Windows
 on:
   push:
-    paths: ['src/**', '使用说明.md', '.github/workflows/windows.yml']
+    branches: ['**']
+    paths: ['src/**', 'installer/**', '使用说明.md', '.github/workflows/windows.yml']
   workflow_dispatch:
   workflow_call:
 permissions:
@@ -9,19 +10,23 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
-      - name: Build and test
+        with:
+          persist-credentials: false
+      - name: Build net48 x64, test application and verify installation
         shell: pwsh
-        working-directory: src
         run: |
-          ./build.ps1
-          $pet = Start-Process -FilePath '..\水泥猫打字.exe' -ArgumentList '--test' -Wait -WindowStyle Hidden -PassThru
-          if ($pet.ExitCode -ne 0) { Get-Content check-error.txt; throw 'Tests failed' }
-          Get-Content preview/test.txt
-          Compress-Archive -LiteralPath '..\水泥猫打字.exe','..\使用说明.md' -DestinationPath '..\CementPaws-Windows-x64.zip'
+          ./installer/build-release.ps1 -OutputRoot dist -TestInstall
+          New-Item -ItemType Directory -Path upload | Out-Null
+          Copy-Item -Path dist/v*/CementPaws-Windows-x64.zip,dist/v*/CementPaws-Windows-x64-Setup.exe -Destination upload
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: CementPaws-Windows-x64
-          path: CementPaws-Windows-x64.zip
+          path: |
+            upload/CementPaws-Windows-x64.zip
+            upload/CementPaws-Windows-x64-Setup.exe
+          compression-level: 0
+          if-no-files-found: error

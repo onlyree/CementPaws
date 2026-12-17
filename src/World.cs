@@ -16,6 +16,7 @@ public partial class Prefs {
     public class Spot { public string Displays; public int X, Y; }
     public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CementPaws");
     static readonly string FileName = Path.Combine(Folder,"prefs.xml");
+    internal static Action<string,Exception> Report=delegate {};
     public static Prefs Load() {
         try {
             using (var stream = File.OpenRead(FileName)) {
@@ -23,10 +24,14 @@ public partial class Prefs {
                 if (p.Names == null || p.Names.Length != Coats.Length) p.Names = (string[])Coats.Clone();
                 if (p.Size<40 || p.Size>180 || p.Coat<0 || p.Coat>=Coats.Length || p.Theme<0 || p.Theme>4 || p.PawStyle<0 || p.PawStyle>2
                     || p.Sleep<1 || p.ShiftMinutes<1 || p.Tone<0 || p.Tone>2 || p.Volume<0 || p.Volume>100) return new Prefs();
+                if(p.Spots==null)p.Spots=new List<Spot>();
+                p.Spots.RemoveAll(spot=>spot==null);
                 p.NormalizeEffects();
                 return p;
             }
-        } catch { return new Prefs(); }
+        } catch (FileNotFoundException) { return new Prefs(); }
+        catch (DirectoryNotFoundException) { return new Prefs(); }
+        catch (Exception e) { Report("preferences-read",e);return new Prefs(); }
     }
     public bool Save() {
         try {
@@ -35,7 +40,7 @@ public partial class Prefs {
             if(File.Exists(FileName)) File.Replace(FileName+".tmp",FileName,null);
             else File.Move(FileName+".tmp",FileName);
             return true;
-        } catch { return false; }
+        } catch (Exception e) { Report("preferences-write",e);return false; }
     }
 }
 

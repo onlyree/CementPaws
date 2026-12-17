@@ -27,3 +27,8 @@
 !/mac/*.sh
 !/mac/*.md
 !/水泥猫小动作.gif
+!/installer/
+/installer/*
+!/installer/*.ps1
+!/installer/*.iss
+!/installer/*.md

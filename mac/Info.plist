@@ -5,8 +5,8 @@
   <key>CFBundleName</key><string>CementPaws</string>
   <key>CFBundleExecutable</key><string>CementPaws</string>
   <key>CFBundleIdentifier</key><string>io.github.onlyree.CementPaws</string>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>CFBundleShortVersionString</key><string>1.0.0</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>1.1.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>cat.icns</string>
   <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>

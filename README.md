@@ -10,9 +10,12 @@
 
 | 电脑 | 下载 | 打开方式 |
 | --- | --- | --- |
-| Windows 10 / 11 x64 | [Windows ZIP](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-Windows-x64.zip) | 解压后双击“水泥猫打字.exe”，需要 .NET Framework 4.8 |
+| Windows 10 1607 起 / 11 x64 | [离线安装包](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-Windows-x64-Setup.exe) | 双击安装。可选桌面图标和登录自启，缺少 .NET Framework 4.8 时需要管理员授权 |
+| 同平台免安装版 | [Windows ZIP](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-Windows-x64.zip) | 解压后双击“水泥猫打字.exe”，需要 .NET Framework 4.8 或更高版本 |
 | macOS 13 及以上，M 系列 | [Apple 芯片 ZIP](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-macOS-Apple-Silicon.zip) | 解压后把 CementPaws.app 拖入“应用程序”并打开 |
 | macOS 13 及以上，Intel | [Intel ZIP](https://github.com/onlyree/CementPaws/releases/latest/download/CementPaws-macOS-Intel.zip) | 同上 |
+
+Windows 面向 Intel / AMD x64，暂不提供 x86 和 Windows ARM64 安装包。Windows 程序与安装器未做发布者签名，下载后请核对校验值。升级前请从托盘退出旧版。详见[安装测试记录与兼容性清单](installer/README.md)。
 
 Mac 版自带 .NET 运行环境。点屏幕左上角的苹果菜单，打开“关于本机”即可查看芯片或处理器。发布页提供各文件的 SHA-256 校验值。
 
@@ -43,6 +46,6 @@ Mac 版自带 .NET 运行环境。点屏幕左上角的苹果菜单，打开“�
 
 ## 从源码构建
 
-- Windows 在安装了 .NET Framework 4.8 的 64 位系统中，用 PowerShell 运行 `./src/build.ps1`。其余测试命令见[使用说明](使用说明.md)。
+- Windows 在安装了 .NET Framework 4.8 的 64 位系统中，用 PowerShell 运行 `./src/build.ps1`。发布版使用 PowerShell 7 运行 `./installer/build-release.ps1`，详见[发布和测试](installer/README.md)。
 - Mac 在安装 .NET 8 SDK、Xcode 命令行工具和 macOS 15 或更新 SDK 的机器上运行 `bash mac/build.sh`。脚本按当前架构创建 `.app`、做临时签名、渲染测试图，输出到 `mac/dist`。
 - 两端共用 `src` 中的世界状态、猫咪绘图、投喂和特效。Windows 使用 WPF，Mac 使用 Avalonia 和原生系统接口。发布流程在三个独立运行器上构建并验证。自动测试不代替真实用户的输入授权、声音和多屏测试。

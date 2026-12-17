@@ -17,7 +17,7 @@ partial class PetWindow {
     void AlignToTaskbar() {
         if(!S.Away || S.Paused || S.SnackBusy || menu.Visible || moving || S.Dragging)return;
         var b=Native.Bounds(Handle);
-        int x=Math.Max(travelArea.Left,Math.Min(b.Left,travelArea.Right-b.Width));
+        int x=FitPoint(b,travelArea).X;
         int y=Math.Max(travelArea.Top,travelArea.Bottom-b.Height);
         if(x!=b.Left || y!=b.Top)Native.Place(Handle,x,y);
     }

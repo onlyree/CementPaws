@@ -1,8 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
-using System.IO;
-using System.Threading;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Input;
@@ -42,7 +40,7 @@ partial class PetWindow:Window {
     public IntPtr Handle;
     HwndSource source;
     Settings panel;
-    bool hidden,full,registered,moving,quitting,loaded;
+    bool hidden,full,registered,moving,quitting,loaded,workAreaChanged;
     bool IsOff {get{return hidden || full;}}
     double checkAt,nextTimeCheck,nextMealCheck,saveAt=double.PositiveInfinity,meterAt;
     string screens;
@@ -125,6 +123,7 @@ partial class PetWindow:Window {
     void Wake() { if(timer.Interval.TotalMilliseconds>17) timer.Interval=TimeSpan.FromMilliseconds(16); }
     IntPtr Messages(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp,ref bool handled) {
         if(msg==0x001E || msg==0x001A) {TimeZoneInfo.ClearCachedData();nextTimeCheck=0;}
+        if(msg==0x001A || msg==0x007E || msg==0x02E0)workAreaChanged=true;
         if(msg==Native.Input && registered && !IsOff && S.Listening) {
             Native.Read(lp,S);
             Wake();
@@ -159,19 +158,35 @@ partial class PetWindow:Window {
     void MeasureSize() {
         Width=Math.Round(Art.W*P.Size/100.0);Height=Math.Round(Art.H*P.Size/100.0);
     }
+    // WPF sizes are DIPs, while the system-aware window and Screen API use
+    // device coordinates. Cap only the displayed size, never the saved zoom.
+    internal static Size FitSize(int zoom,Drawing.Rectangle area,double dpiX,double dpiY) {
+        double w=Math.Round(Art.W*zoom/100.0),h=Math.Round(Art.H*zoom/100.0);
+        double fit=Math.Min(1,Math.Min(area.Width/(w*dpiX),area.Height/(h*dpiY)));
+        return new Size(Math.Max(1,Math.Floor(w*fit)),Math.Max(1,Math.Floor(h*fit)));
+    }
+    internal static Drawing.Point FitPoint(Drawing.Rectangle b,Drawing.Rectangle area) {
+        return new Drawing.Point(Math.Max(area.Left,Math.Min(b.Left,area.Right-b.Width)),
+            Math.Max(area.Top,Math.Min(b.Top,area.Bottom-b.Height)));
+    }
+    void FitArea(Drawing.Rectangle area) {
+        var m=source.CompositionTarget.TransformToDevice;
+        var size=FitSize(P.Size,area,m.M11,m.M22);
+        if(Width==size.Width && Height==size.Height)return;
+        Width=size.Width;Height=size.Height;UpdateLayout();
+    }
     public void ResizePet() {
         var b=Native.Bounds(Handle);
-        MeasureSize();
-        UpdateLayout();
+        FitArea(Forms.Screen.FromRectangle(b).WorkingArea);
         var m=source.CompositionTarget.TransformToDevice;
         int x=(int)(b.Left+(b.Width-Width*m.M11)/2),y=(int)(b.Bottom-Height*m.M22);
         Native.Place(Handle,x,y);ClampPosition();SaveSoon();
     }
     void ClampPosition() {
         var b=Native.Bounds(Handle);var area=Forms.Screen.FromRectangle(b).WorkingArea;
-        int x=(int)World.Clamp(b.Left,area.Left,area.Right-b.Width);
-        int y=(int)World.Clamp(b.Top,area.Top,area.Bottom-b.Height);
-        Native.Place(Handle,x,y);
+        FitArea(area);
+        var point=FitPoint(Native.Bounds(Handle),area);
+        Native.Place(Handle,point.X,point.Y);
     }
     void RestorePosition() {
         var saved=P.Spots.Find(spot=>spot.Displays==screens);
@@ -181,6 +196,7 @@ partial class PetWindow:Window {
     public void Home() {
         if(S.Away)Mode(Station.Typing);
         var a=Forms.Screen.PrimaryScreen.WorkingArea;
+        FitArea(a);
         var b=Native.Bounds(Handle);
         Native.Place(Handle,a.Right-b.Width-16,a.Bottom-b.Height-10);ClampPosition();SaveSoon();
     }
@@ -202,6 +218,12 @@ partial class PetWindow:Window {
             checkAt=now+.65;
             string display=Displays();
             if(screens!=display){if(S.Away)Mode(Station.Typing);screens=display;RestorePosition();}
+            if(workAreaChanged && !moving) {
+                workAreaChanged=false;
+                ClampPosition();
+                if(S.Away)StartTrip();
+                SaveSoon();
+            }
             bool f=P.HideFull && Native.Full(Forms.Screen.FromHandle(Handle).Bounds,Handle);
             if(f!=full) {full=f;Sync();}
             if(!IsOff && S.Listening && P.Keyboard && !P.Privacy) S.Caps=Forms.Control.IsKeyLocked(Forms.Keys.CapsLock);
@@ -238,7 +260,10 @@ partial class PetWindow:Window {
         bool enabled=!IsOff && S.Listening;
         bool ok=Native.Listen(Handle,enabled && P.Keyboard,enabled && P.Mouse);
         registered=enabled && ok;
-        if(!ok && enabled) Notice("键鼠同步启动失败，请在托盘中暂停后再恢复。");
+        if(!ok && enabled) {
+            ErrorLog.Write("input-registration",null);
+            Notice("键鼠同步启动失败，请在托盘中暂停后再恢复。");
+        }
         if(!S.DJ || IsOff || S.Paused) meter.Dispose();
         else {
             meterAt=watch.Elapsed.TotalSeconds+8;
@@ -337,6 +362,9 @@ static class Program {
     [STAThread]
     static int Main(string[] args) {
         try {
+            // Match the original WPF margin rounding at fractional desktop scaling.
+            AppContext.SetSwitch("Switch.MS.Internal.DoNotApplyLayoutRoundingToMarginsAndBorderThickness",true);
+            ErrorLog.Install();
             if(args.Length>0) {
                 if(args[0]=="--icon") {Preview.Icon();return 0;}
                 if(args[0]=="--snacks" || args[0]=="--stills") {Preview.SnackSamples(args[0]=="--snacks");return 0;}
@@ -345,17 +373,24 @@ static class Program {
                 if(args[0]=="--features" || args[0]=="--demo"){Preview.NewFeatures(args[0]=="--demo");return 0;}
                 if(args[0]=="--test") {Checks.Run();return 0;}
             }
-            bool first;
-            using(var single=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\CementPawsRestore-v1",out first)) {
-                if(!first){single.Set();return 0;}
+            using(var single=new DesktopInstance("")) {
+                if(!single.First)return 0;
                 var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+                app.DispatcherUnhandledException+=delegate(object sender,DispatcherUnhandledExceptionEventArgs e) {
+                    e.Handled=true;
+                    ErrorLog.Fatal(e.Exception);
+                    app.Shutdown(1);
+                };
                 var pet=new PetWindow(Prefs.Load());
-                var wait=ThreadPool.RegisterWaitForSingleObject(single,(o,b)=>pet.Dispatcher.BeginInvoke(new Action(pet.Restore)),null,-1,false);
+                var wait=single.OnRestore(delegate {
+                    if(!pet.Dispatcher.HasShutdownStarted)
+                        pet.Dispatcher.BeginInvoke(new Action(pet.Restore));
+                });
                 try {return app.Run(pet);} finally {wait.Unregister(null);}
             }
         } catch(Exception ex) {
-            if(args.Length>0)File.WriteAllText("check-error.txt",ex.ToString());
-            else MessageBox.Show(ex.Message,"水泥猫打字",MessageBoxButton.OK,MessageBoxImage.Error);
+            if(args.Length>0)ErrorLog.Write("command",ex);
+            else ErrorLog.Fatal(ex);
             return 1;
         }
     }

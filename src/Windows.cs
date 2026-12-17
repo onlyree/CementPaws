@@ -14,7 +14,6 @@ static class Native {
     [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
     [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder text,int len);
-    [DllImport("user32.dll")] public static extern short GetKeyState(int code);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,int flags);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out Rect rect);
@@ -108,7 +107,7 @@ sealed class Meter : IDisposable {
             object o; device.Activate(ref iid,23,IntPtr.Zero,out o);
             peak=(IPeak)o;
             return true;
-        } catch {return false;}
+        } catch (Exception e) {ErrorLog.Write("audio-connect",e);return false;}
         finally {
             if(device!=null) Marshal.ReleaseComObject(device);
             if(devices!=null) Marshal.ReleaseComObject(devices);
@@ -117,7 +116,7 @@ sealed class Meter : IDisposable {
     public double Peak() {
         if(peak==null) return 0;
         try {float val; peak.GetPeakValue(out val); return val;}
-        catch {Dispose(); return 0;}
+        catch (Exception e) {ErrorLog.Write("audio-peak",e);Dispose(); return 0;}
     }
     public void Dispose() { if(peak!=null) Marshal.ReleaseComObject(peak); peak=null; }
 }

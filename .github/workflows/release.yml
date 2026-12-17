@@ -33,7 +33,9 @@ jobs:
           for arch in Windows-x64 macOS-Apple-Silicon macOS-Intel; do
             unzip -tq "CementPaws-$arch.zip"
           done
-          sha256sum *.zip > SHA256SUMS.txt
+          setup=CementPaws-Windows-x64-Setup.exe
+          test -s "$setup"
+          sha256sum *.zip "$setup" > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
             --title "水泥猫打字 $GITHUB_REF_NAME · Windows 与 macOS" \
-            --notes-file ../mac/release.md *.zip SHA256SUMS.txt
+            --notes-file ../mac/release.md *.zip "$setup" SHA256SUMS.txt
