@@ -1,0 +1,26 @@
+name: Windows
+on:
+  push:
+    paths: ['src/**', '使用说明.md', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: pwsh
+        working-directory: src
+        run: |
+          ./build.ps1
+          $pet = Start-Process -FilePath '..\水泥猫打字.exe' -ArgumentList '--test' -Wait -WindowStyle Hidden -PassThru
+          if ($pet.ExitCode -ne 0) { Get-Content check-error.txt; throw 'Tests failed' }
+          Get-Content preview/test.txt
+          Compress-Archive -LiteralPath '..\水泥猫打字.exe','..\使用说明.md' -DestinationPath '..\CementPaws-Windows-x64.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CementPaws-Windows-x64
+          path: CementPaws-Windows-x64.zip
